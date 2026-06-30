@@ -32,10 +32,8 @@
 
 ### Comptes de démonstration
 
-- **Super Admin** : `super_admin1` / ``
-- **Admin** : `admin2` / ``
-- **Manager** : `manager` / ``
-- **Agent** : `agent` / `demo123`
+Default accounts are created on first run with random passwords.
+An administrator must reset passwords via the user management panel before first use.
 
 ### Bonnes pratiques de sécurité
 

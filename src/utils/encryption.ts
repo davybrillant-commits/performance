@@ -33,10 +33,12 @@ export class PasswordUtils {
    */
   static generateTemporaryPassword(length: number = 12): string {
     const charset = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
+    const randomValues = new Uint32Array(length);
+    crypto.getRandomValues(randomValues);
     let password = '';
     
     for (let i = 0; i < length; i++) {
-      password += charset.charAt(Math.floor(Math.random() * charset.length));
+      password += charset.charAt(randomValues[i] % charset.length);
     }
     
     return password;

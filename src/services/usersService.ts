@@ -89,32 +89,12 @@ class FirebaseUsersService {
         }
       }
       
-      SecureLogger.warn('Aucun mot de passe trouvé dans Firebase, utilisation du fallback', { username });
-      // Fallback pour les comptes par défaut
-      const defaultPasswords: { [key: string]: string } = {
-        'super_admin1': 'XABCZ-1',
-        'admin2': 'XABCZ-2',
-        'manager': 'XABCZ',
-        'CARLY': 'XABCZ-2',
-        'agent': 'demo123'
-      };
-      
-      const isValid = defaultPasswords[username] === password;
-      SecureLogger.debug('Mot de passe validé (fallback)', { username, valid: isValid });
-      return isValid;
+      SecureLogger.warn('Aucun mot de passe trouvé dans Firebase', { username });
+      return false;
     } catch (error) {
       SecureLogger.error('Erreur lors de la validation du mot de passe', error);
-      SecureLogger.warn('Tentative avec fallback en cas d\'erreur', { username });
-      
-      // Fallback en cas d'erreur Firebase
-      const defaultPasswords: { [key: string]: string } = {
-        'super_admin1': 'XABCZ-1',
-        'admin2': 'XABCZ-2',
-        'manager': 'XABCZ',
-        'agent': 'demo123'
-      };
-      
-      return defaultPasswords[username] === password;
+      SecureLogger.warn('Erreur Firebase lors de la validation', { username });
+      return false;
     }
   }
 
@@ -300,15 +280,7 @@ class FirebaseUsersService {
         
         const batch = writeBatch(db);
         const defaultUsers = this.getDefaultUsers();
-        const defaultPasswords: { [key: string]: string } = {
-          'super_admin1': 'XABCZ-1',
-          'admin2': 'XABCZ-2',
-          'manager': 'XABCZ',
-          'CARLY': 'XABCZ-2',
-          'agent': 'demo123'
-        };
-
-        // Créer les utilisateurs
+        // Create user records (passwords must be set by an admin after first deployment)
         for (const user of defaultUsers) {
           const userRef = doc(collection(db, this.COLLECTION_NAME));
           batch.set(userRef, {
@@ -317,14 +289,14 @@ class FirebaseUsersService {
             updatedAt: new Date()
           });
 
-          // Créer le document de mot de passe hashé
-          const hashedPassword = await PasswordUtils.hashPassword(
-            defaultPasswords[user.username as keyof typeof defaultPasswords]
-          );
+          // Create a password entry with a strong random password that must be reset
+          const tempPassword = PasswordUtils.generateTemporaryPassword(16);
+          const hashedPassword = await PasswordUtils.hashPassword(tempPassword);
           const passwordRef = doc(collection(db, this.PASSWORDS_COLLECTION));
           batch.set(passwordRef, {
             username: user.username,
             password: hashedPassword,
+            mustResetPassword: true,
             createdAt: new Date(),
             updatedAt: new Date()
           });
@@ -364,8 +336,7 @@ class FirebaseUsersService {
           name: 'Super Administrateur',
           email: 'super.admin@company.com',
           isActive: true,
-          isHidden: true,
-          password: 'XABCZ-1'
+          isHidden: true
         },
         {
           username: 'admin2',
@@ -373,8 +344,7 @@ class FirebaseUsersService {
           name: 'Administrateur Principal',
           email: 'admin@company.com',
           isActive: true,
-          isHidden: true,
-          password: 'XABCZ-2'
+          isHidden: true
         }
       ];
       
@@ -384,21 +354,21 @@ class FirebaseUsersService {
         if (!userExists) {
           console.log(`➕ Création du compte ${account.username}`);
           
-          // Créer l'utilisateur
-          const { password, ...userData } = account;
           const userRef = doc(collection(db, this.COLLECTION_NAME));
           batch.set(userRef, {
-            ...userData,
+            ...account,
             createdAt: new Date().toISOString(),
             updatedAt: new Date()
           });
           
-          // Créer le mot de passe hashé
-          const hashedPassword = await PasswordUtils.hashPassword(password);
+          // Create a password entry with a strong random password that must be reset
+          const tempPassword = PasswordUtils.generateTemporaryPassword(16);
+          const hashedPassword = await PasswordUtils.hashPassword(tempPassword);
           const passwordRef = doc(collection(db, this.PASSWORDS_COLLECTION));
           batch.set(passwordRef, {
             username: account.username,
             password: hashedPassword,
+            mustResetPassword: true,
             createdAt: new Date(),
             updatedAt: new Date()
           });
@@ -436,15 +406,8 @@ class FirebaseUsersService {
               updatedAt: new Date()
             });
 
-            // Créer les mots de passe par défaut pour la migration
-            const defaultPasswords = {
-              'manager': 'XABCZ',
-              'agent': 'demo123'
-            };
-            
-            const hashedPassword = await PasswordUtils.hashPassword(
-              defaultPasswords[user.username as keyof typeof defaultPasswords] || 'demo123'
-            );
+            const tempPassword = PasswordUtils.generateTemporaryPassword(16);
+            const hashedPassword = await PasswordUtils.hashPassword(tempPassword);
             const passwordRef = doc(collection(db, this.PASSWORDS_COLLECTION));
             batch.set(passwordRef, {
               username: user.username,
