@@ -1,7 +1,8 @@
 import React from 'react';
-import { Calendar, TrendingUp, Target, Edit, Star, Zap, User } from 'lucide-react';
+import { Calendar, Target, Edit } from 'lucide-react';
 import { Telemarketer } from '../types';
 import { useAuth } from '../contexts/AuthContext';
+import { getPerformanceLevel, getPerformanceGradient, getPerformanceColor, getRankColor, getRankIcon, calculatePerformance } from '../utils/performanceUtils';
 
 interface TelemarkerListViewProps {
   telemarketers: Telemarketer[];
@@ -11,30 +12,14 @@ interface TelemarkerListViewProps {
 const TelemarkerListView: React.FC<TelemarkerListViewProps> = ({ telemarketers, onEdit }) => {
   const { isManager } = useAuth();
 
-  const getRankColor = (rank: number) => {
-    if (rank === 1) return 'bg-gradient-to-r from-yellow-400 to-yellow-500';
-    if (rank === 2) return 'bg-gradient-to-r from-gray-300 to-gray-400';
-    if (rank === 3) return 'bg-gradient-to-r from-orange-400 to-orange-500';
-    return 'bg-gradient-to-r from-blue-500 to-blue-600';
-  };
 
-  const getRankIcon = (rank: number) => {
-    if (rank <= 3) return <Star className="w-4 h-4 text-white" />;
-    return <span className="text-white font-bold text-sm">{rank}</span>;
-  };
-
-  const getPerformanceLevel = (progress: number) => {
-    if (progress >= 100) return { text: 'Excellent', color: 'text-green-600', bg: 'bg-green-50 dark:bg-green-900/20' };
-    if (progress >= 80) return { text: 'Bon', color: 'text-orange-500', bg: 'bg-orange-50 dark:bg-orange-900/20' };
-    return { text: 'À améliorer', color: 'text-red-500', bg: 'bg-red-50 dark:bg-red-900/20' };
-  };
 
   return (
     <div className="space-y-3">
       {telemarketers.map((telemarketer, index) => {
         const rank = index + 1;
         const totalSales = telemarketer.validatedSales + telemarketer.pendingSales;
-        const targetProgress = (telemarketer.validatedSales / telemarketer.target) * 100;
+        const targetProgress = calculatePerformance(telemarketer.validatedSales, telemarketer.target);
         const performance = getPerformanceLevel(targetProgress);
 
         return (
@@ -89,10 +74,7 @@ const TelemarkerListView: React.FC<TelemarkerListViewProps> = ({ telemarketers, 
                 </div>
                 
                 <div className="text-center">
-                  <div className={`text-2xl font-bold ${
-                    targetProgress >= 100 ? 'text-green-600' : 
-                    targetProgress >= 80 ? 'text-orange-500' : 'text-red-500'
-                  }`}>
+                  <div className={`text-2xl font-bold ${getPerformanceColor(targetProgress)}`}>
                     {Math.round(targetProgress)}%
                   </div>
                   <div className="text-xs text-gray-500 dark:text-gray-400">Performance</div>
@@ -104,11 +86,7 @@ const TelemarkerListView: React.FC<TelemarkerListViewProps> = ({ telemarketers, 
                 <div className="w-32">
                   <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 shadow-inner">
                     <div 
-                      className={`h-full rounded-full transition-all duration-1000 ease-out ${
-                        targetProgress >= 100 ? 'bg-gradient-to-r from-green-400 to-green-500' : 
-                        targetProgress >= 80 ? 'bg-gradient-to-r from-orange-400 to-orange-500' : 
-                        'bg-gradient-to-r from-red-400 to-red-500'
-                      }`}
+                      className={`h-full rounded-full transition-all duration-1000 ease-out ${getPerformanceGradient(targetProgress)}`}
                       style={{ width: `${Math.min(targetProgress, 100)}%` }}
                     ></div>
                   </div>

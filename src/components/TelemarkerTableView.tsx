@@ -1,5 +1,6 @@
 import React from 'react';
 import { Telemarketer } from '../types';
+import { getInitials } from '../utils/formatUtils';
 
 interface TelemarkerTableViewProps {
   telemarketers: Telemarketer[];
@@ -42,7 +43,7 @@ export const TelemarkerTableView: React.FC<TelemarkerTableViewProps> = ({ telema
                   <div className="flex-shrink-0 h-8 w-8">
                     <div className="h-8 w-8 rounded-full bg-indigo-500 flex items-center justify-center">
                       <span className="text-sm font-medium text-white">
-                        {telemarketer.name.split(' ').map(n => n[0]).join('')}
+                        {getInitials(telemarketer.name)}
                       </span>
                     </div>
                   </div>

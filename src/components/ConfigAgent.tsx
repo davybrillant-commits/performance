@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Users, ArrowRight, Save, RefreshCw, UserCog, Shield, TrendingUp, Calendar, Info, AlertTriangle } from 'lucide-react';
+import { Users, ArrowRight, Save, RefreshCw, UserCog, TrendingUp, Calendar, Info, AlertTriangle } from 'lucide-react';
 import { User, Telemarketer } from '../types';
 import { UsersService } from '../services/usersService';
 import { TelemarketersService } from '../services/telemarketersService';
 import { useAuth } from '../contexts/AuthContext';
 import toast from 'react-hot-toast';
+import { calculatePerformance, getPerformanceColor as getPerformanceColorUtil } from '../utils/performanceUtils';
+import { formatMonthLabel, getInitials } from '../utils/formatUtils';
+import LoadingSpinner from './ui/LoadingSpinner';
 
 const ConfigAgent: React.FC = () => {
   const { isSuperAdmin } = useAuth();
@@ -177,32 +180,17 @@ const ConfigAgent: React.FC = () => {
   };
 
   const getPerformanceColor = (telemarketer: Telemarketer) => {
-    const performance = (telemarketer.validatedSales / telemarketer.target) * 100;
-    if (performance >= 100) return 'text-green-600';
-    if (performance >= 80) return 'text-orange-500';
-    return 'text-red-500';
+    const performance = calculatePerformance(telemarketer.validatedSales, telemarketer.target);
+    return getPerformanceColorUtil(performance);
   };
 
   const getPerformanceText = (telemarketer: Telemarketer) => {
-    const performance = (telemarketer.validatedSales / telemarketer.target) * 100;
+    const performance = calculatePerformance(telemarketer.validatedSales, telemarketer.target);
     return `${Math.round(performance)}%`;
   };
 
-  const formatMonthLabel = (monthStr: string) => {
-    const [year, month] = monthStr.split('-');
-    const date = new Date(parseInt(year), parseInt(month) - 1);
-    return date.toLocaleDateString('fr-FR', { year: 'numeric', month: 'long' });
-  };
-
   if (loading) {
-    return (
-      <div className="p-6 flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-400">Chargement de la configuration...</p>
-        </div>
-      </div>
-    );
+    return <LoadingSpinner message="Chargement de la configuration..." />;
   }
 
   return (
@@ -486,10 +474,7 @@ const ConfigAgent: React.FC = () => {
             <div className="flex items-center">
               <div className="w-8 h-8 bg-gradient-to-r from-green-500 to-blue-600 rounded-full flex items-center justify-center">
                 <span className="text-white text-sm font-medium">
-                  {telemarketer.name
-                    .split(' ')
-                    .map((n) => n[0])
-                    .join('')}
+                  {getInitials(telemarketer.name)}
                 </span>
               </div>
               <div className="ml-3">
