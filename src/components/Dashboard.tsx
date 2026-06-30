@@ -88,6 +88,7 @@ const Dashboard: React.FC = () => {
         }
       } catch (error) {
         console.error('Erreur lors de l\'initialisation:', error);
+        toast.error('Erreur lors du chargement des données');
         setLoading(false);
         setConnectionStatus('disconnected');
       }

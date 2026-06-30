@@ -22,13 +22,17 @@ const Login: React.FC = () => {
       return;
     }
 
-    const success = await login(username, password);
-    if (!success) {
-      setError('Identifiants invalides');
-      // Nettoyer les champs en cas d'échec
-      setPassword('');
+    try {
+      const success = await login(username, password);
+      if (!success) {
+        setError('Identifiants invalides');
+        setPassword('');
+      }
+    } catch (_error) {
+      setError('Erreur de connexion au serveur. Vérifiez votre connexion internet.');
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   return (

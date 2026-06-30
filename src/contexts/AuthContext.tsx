@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, Rea
 import { User } from '../types';
 import { UsersService } from '../services/usersService';
 import SecureLogger from '../utils/secureLogger';
+import toast from 'react-hot-toast';
 
 interface AuthContextType {
   user: User | null;
@@ -192,6 +193,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         }
       } catch (error) {
         SecureLogger.error('Erreur lors de l\'initialisation des utilisateurs', error);
+        toast.error('Erreur de connexion au serveur. Mode dégradé activé.');
       }
     };
     
@@ -199,56 +201,51 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, []);
 
   const login = async (username: string, password: string): Promise<boolean> => {
-    try {
-      SecureLogger.auth('Tentative de connexion', username);
-      
-      // Récupérer tous les utilisateurs
-      const users = await UsersService.getAllUsers();
-      SecureLogger.debug('Utilisateurs disponibles', { count: users.length });
-      
-      // Trouver l'utilisateur par nom d'utilisateur
-      const foundUser = users.find(u => u.username === username);
-      
-      if (!foundUser) {
-        SecureLogger.auth('Utilisateur non trouvé', username, false);
-        return false;
-      }
-      
-      SecureLogger.debug('Utilisateur trouvé', { name: foundUser.name, role: foundUser.role });
-      
-      // Vérifier si le compte est actif
-      if (foundUser.isActive === false) {
-        SecureLogger.auth('Compte désactivé', username, false);
-        return false;
-      }
-      
-      // Vérifier le mot de passe
-      const isValidPassword = await UsersService.validatePassword(username, password);
-      
-      if (isValidPassword) {
-        const token = generateSessionToken();
-        const expiry = Date.now() + (8 * 60 * 60 * 1000); // 8 heures
-        
-        setUser(foundUser);
-        setSessionToken(token);
-        
-        // Utiliser sessionStorage au lieu de localStorage pour plus de sécurité
-        sessionStorage.setItem('current_user', JSON.stringify(foundUser));
-        sessionStorage.setItem('session_token', token);
-        sessionStorage.setItem('session_expiry', expiry.toString());
-        sessionStorage.setItem('last_activity', Date.now().toString());
-        
-        SecureLogger.auth('Connexion réussie', username, true);
-        return true;
-      } else {
-        SecureLogger.auth('Mot de passe incorrect', username, false);
-      }
-      
-      return false;
-    } catch (error) {
-      SecureLogger.error('Erreur lors de la connexion', error);
+    SecureLogger.auth('Tentative de connexion', username);
+    
+    // Récupérer tous les utilisateurs
+    const users = await UsersService.getAllUsers();
+    SecureLogger.debug('Utilisateurs disponibles', { count: users.length });
+    
+    // Trouver l'utilisateur par nom d'utilisateur
+    const foundUser = users.find(u => u.username === username);
+    
+    if (!foundUser) {
+      SecureLogger.auth('Utilisateur non trouvé', username, false);
       return false;
     }
+    
+    SecureLogger.debug('Utilisateur trouvé', { name: foundUser.name, role: foundUser.role });
+    
+    // Vérifier si le compte est actif
+    if (foundUser.isActive === false) {
+      SecureLogger.auth('Compte désactivé', username, false);
+      return false;
+    }
+    
+    // Vérifier le mot de passe
+    const isValidPassword = await UsersService.validatePassword(username, password);
+    
+    if (isValidPassword) {
+      const token = generateSessionToken();
+      const expiry = Date.now() + (8 * 60 * 60 * 1000); // 8 heures
+      
+      setUser(foundUser);
+      setSessionToken(token);
+      
+      // Utiliser sessionStorage au lieu de localStorage pour plus de sécurité
+      sessionStorage.setItem('current_user', JSON.stringify(foundUser));
+      sessionStorage.setItem('session_token', token);
+      sessionStorage.setItem('session_expiry', expiry.toString());
+      sessionStorage.setItem('last_activity', Date.now().toString());
+      
+      SecureLogger.auth('Connexion réussie', username, true);
+      return true;
+    } else {
+      SecureLogger.auth('Mot de passe incorrect', username, false);
+    }
+    
+    return false;
   };
 
   const logout = () => {

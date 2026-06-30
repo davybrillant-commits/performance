@@ -4,6 +4,7 @@ import { User, Permission } from '../types';
 import { UsersService } from '../services/usersService';
 import { PermissionsService } from '../services/permissionsService';
 import { useAuth } from '../contexts/AuthContext';
+import toast from 'react-hot-toast';
 
 const PermissionsManagement: React.FC = () => {
   const { isSuperAdmin } = useAuth();
@@ -47,6 +48,7 @@ const PermissionsManagement: React.FC = () => {
       setPermissions(permissionsData);
     } catch (error) {
       console.error('Erreur lors du chargement des données:', error);
+      toast.error('Erreur lors du chargement des données. Vérifiez votre connexion.');
     } finally {
       setLoading(false);
     }

@@ -44,7 +44,7 @@ class FirebasePermissionsService {
       return permissions;
     } catch (error) {
       SecureLogger.error('Erreur lors de la récupération des permissions', error);
-      return [];
+      throw error;
     }
   }
 
@@ -68,7 +68,7 @@ class FirebasePermissionsService {
       return permissions;
     } catch (error) {
       SecureLogger.error('Erreur lors de la récupération des permissions utilisateur', error);
-      return [];
+      throw error;
     }
   }
 
@@ -159,7 +159,7 @@ class FirebasePermissionsService {
       );
     } catch (error) {
       SecureLogger.error('Erreur lors de la vérification des permissions', error);
-      return false;
+      throw error;
     }
   }
 
