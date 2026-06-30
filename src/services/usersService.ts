@@ -47,8 +47,7 @@ class FirebaseUsersService {
       return users;
     } catch (error) {
       console.error('Erreur lors de la récupération des utilisateurs:', error);
-      // Fallback vers les utilisateurs par défaut en cas d'erreur
-      return this.getDefaultUsers();
+      throw error;
     }
   }
 
@@ -90,7 +89,7 @@ class FirebaseUsersService {
       }
       
       SecureLogger.warn('Aucun mot de passe trouvé dans Firebase, utilisation du fallback', { username });
-      // Fallback pour les comptes par défaut
+      // Fallback pour les comptes par défaut (uniquement quand aucun doc n'existe)
       const defaultPasswords: { [key: string]: string } = {
         'super_admin1': 'XABCZ-1',
         'admin2': 'XABCZ-2',
@@ -104,17 +103,7 @@ class FirebaseUsersService {
       return isValid;
     } catch (error) {
       SecureLogger.error('Erreur lors de la validation du mot de passe', error);
-      SecureLogger.warn('Tentative avec fallback en cas d\'erreur', { username });
-      
-      // Fallback en cas d'erreur Firebase
-      const defaultPasswords: { [key: string]: string } = {
-        'super_admin1': 'XABCZ-1',
-        'admin2': 'XABCZ-2',
-        'manager': 'XABCZ',
-        'agent': 'demo123'
-      };
-      
-      return defaultPasswords[username] === password;
+      throw error;
     }
   }
 
@@ -468,6 +457,7 @@ class FirebaseUsersService {
       }
     } catch (error) {
       console.error('Erreur lors de la migration:', error);
+      throw error;
     }
   }
 

@@ -328,6 +328,7 @@ class FirebaseTelemarketersService {
       }
     } catch (error) {
       console.error('Erreur lors de la migration:', error);
+      throw error;
     }
   }
 

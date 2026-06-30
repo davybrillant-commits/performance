@@ -3,6 +3,7 @@ import { Calendar, Trash2, Settings, Wifi, WifiOff } from 'lucide-react';
 import { Telemarketer } from '../types';
 import { TelemarketersService } from '../services/telemarketersService';
 import { useAuth } from '../contexts/AuthContext';
+import toast from 'react-hot-toast';
 
 const ManagementPanel: React.FC = () => {
   const { user, isAdmin, isSuperAdmin } = useAuth();
@@ -47,6 +48,7 @@ const ManagementPanel: React.FC = () => {
         }
       } catch (error) {
         console.error('Erreur lors de l\'initialisation:', error);
+        toast.error('Erreur lors du chargement des données');
         setLoading(false);
         setConnectionStatus('disconnected');
       }

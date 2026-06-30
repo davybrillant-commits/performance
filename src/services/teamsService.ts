@@ -43,7 +43,7 @@ class FirebaseTeamsService {
       return teams;
     } catch (error) {
       console.error('Erreur lors de la récupération des équipes:', error);
-      return this.getDefaultTeams();
+      throw error;
     }
   }
 

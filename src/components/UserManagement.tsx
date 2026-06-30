@@ -77,6 +77,7 @@ const UserManagement: React.FC = () => {
       const isConnected = await UsersService.checkConnection();
       if (!isConnected) {
         console.error('❌ Impossible de se connecter à Firebase');
+        toast.error('Impossible de se connecter à Firebase');
         setLoading(false);
         return;
       }
@@ -96,6 +97,7 @@ const UserManagement: React.FC = () => {
       console.log('✅ Utilisateurs chargés:', userData.length);
     } catch (error) {
       console.error('Erreur lors du chargement des utilisateurs:', error);
+      toast.error('Erreur lors du chargement des utilisateurs');
     } finally {
       setLoading(false);
     }
