@@ -1,9 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Users, Filter, Search, Shield, UserIcon, Eye, EyeOff, BarChart3, TrendingUp, Target } from 'lucide-react';
+import { Users, Filter, Search, Eye, BarChart3, TrendingUp, Target } from 'lucide-react';
 import { User, Team } from '../types';
 import { UsersService } from '../services/usersService';
 import { TeamsService } from '../services/teamsService';
 import { useAuth } from '../contexts/AuthContext';
+import { getRoleColor, getRoleIcon } from '../utils/roleUtils';
+import LoadingSpinner from './ui/LoadingSpinner';
+import UserAvatar from './ui/UserAvatar';
+import EmptyState from './ui/EmptyState';
 
 const AdminDashboard: React.FC = () => {
   const { user, isSuperAdmin } = useAuth();
@@ -62,35 +66,7 @@ const AdminDashboard: React.FC = () => {
     admins: users.filter(u => u.role === 'admin' || u.role === 'super_admin').length
   };
 
-  const getRoleIcon = (role: string) => {
-    switch (role) {
-      case 'super_admin':
-        return <Shield className="w-4 h-4 text-red-600" />;
-      case 'admin':
-        return <Shield className="w-4 h-4 text-purple-600" />;
-      case 'manager':
-        return <Users className="w-4 h-4 text-blue-600" />;
-      case 'agent':
-        return <UserIcon className="w-4 h-4 text-green-600" />;
-      default:
-        return <UserIcon className="w-4 h-4 text-gray-600" />;
-    }
-  };
 
-  const getRoleColor = (role: string) => {
-    switch (role) {
-      case 'super_admin':
-        return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200';
-      case 'admin':
-        return 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200';
-      case 'manager':
-        return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200';
-      case 'agent':
-        return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200';
-      default:
-        return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200';
-    }
-  };
 
   const getTeamName = (teamId?: string) => {
     if (!teamId) return 'Aucune équipe';
@@ -106,14 +82,7 @@ const AdminDashboard: React.FC = () => {
   };
 
   if (loading) {
-    return (
-      <div className="p-6 flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-400">Chargement du dashboard admin...</p>
-        </div>
-      </div>
-    );
+    return <LoadingSpinner message="Chargement du dashboard admin..." />;
   }
 
   return (
@@ -285,11 +254,7 @@ const AdminDashboard: React.FC = () => {
                 <tr key={user.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center">
-                      <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
-                        <span className="text-white text-sm font-medium">
-                          {user.name.split(' ').map(n => n[0]).join('')}
-                        </span>
-                      </div>
+                      <UserAvatar name={user.name} />
                       <div className="ml-4">
                         <div className="text-sm font-medium text-gray-900 dark:text-white">
                           {user.name}
@@ -335,15 +300,10 @@ const AdminDashboard: React.FC = () => {
         </div>
 
         {filteredUsers.length === 0 && (
-          <div className="text-center py-12">
-            <Users className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-              Aucun utilisateur trouvé
-            </h3>
-            <p className="text-gray-600 dark:text-gray-400">
-              Essayez de modifier vos critères de recherche
-            </p>
-          </div>
+          <EmptyState
+            title="Aucun utilisateur trouvé"
+            message="Essayez de modifier vos critères de recherche"
+          />
         )}
       </div>
     </div>

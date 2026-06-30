@@ -6,6 +6,7 @@ import ProfileModal from './ProfileModal';
 import ManagementPanel from './ManagementPanel';
 import UserManagement from './UserManagement';
 import PrimePage from './PrimePage';
+import { getInitials } from '../utils/formatUtils';
 
 import ConfigAgent from './ConfigAgent';
 
@@ -62,7 +63,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                   className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center hover:bg-blue-700 transition-colors"
                 >
                   <span className="text-white text-sm font-medium">
-                    {user?.name?.split(' ').map(n => n[0]).join('') || 'U'}
+                    {user?.name ? getInitials(user.name) : 'U'}
                   </span>
                 </button>
                 <div>

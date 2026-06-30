@@ -1,7 +1,9 @@
 import React from 'react';
-import { User, Target, TrendingUp, Calendar, Edit, Star, Zap } from 'lucide-react';
+import { Target, TrendingUp, Calendar, Edit, Zap } from 'lucide-react';
 import { Telemarketer } from '../types';
 import { useAuth } from '../contexts/AuthContext';
+import { getPerformanceLevel, getPerformanceGradient, getRankColor, getRankIcon, calculatePerformance } from '../utils/performanceUtils';
+import { formatMonthLabel } from '../utils/formatUtils';
 
 interface TelemarkerCardProps {
   telemarketer: Telemarketer;
@@ -15,31 +17,9 @@ const TelemarkerCard: React.FC<TelemarkerCardProps> = ({ telemarketer, rank, onE
   const totalSales = telemarketer.validatedSales + telemarketer.pendingSales;
   const validatedPercentage = totalSales > 0 ? (telemarketer.validatedSales / totalSales) * 100 : 0;
   const pendingPercentage = totalSales > 0 ? (telemarketer.pendingSales / totalSales) * 100 : 0;
-  const targetProgress = (telemarketer.validatedSales / telemarketer.target) * 100;
+  const targetProgress = calculatePerformance(telemarketer.validatedSales, telemarketer.target);
 
-  const getRankColor = (rank: number) => {
-    if (rank === 1) return 'bg-gradient-to-r from-yellow-400 to-yellow-500';
-    if (rank === 2) return 'bg-gradient-to-r from-gray-300 to-gray-400';
-    if (rank === 3) return 'bg-gradient-to-r from-orange-400 to-orange-500';
-    return 'bg-gradient-to-r from-blue-500 to-blue-600';
-  };
 
-  const getRankIcon = (rank: number) => {
-    if (rank <= 3) return <Star className="w-4 h-4 text-white" />;
-    return <span className="text-white font-bold text-sm">{rank}</span>;
-  };
-
-  const getPerformanceLevel = (progress: number) => {
-    if (progress >= 100) return { text: 'Excellent', color: 'text-green-600', bg: 'bg-green-50 dark:bg-green-900/20' };
-    if (progress >= 80) return { text: 'Bon', color: 'text-orange-500', bg: 'bg-orange-50 dark:bg-orange-900/20' };
-    return { text: 'À améliorer', color: 'text-red-500', bg: 'bg-red-50 dark:bg-red-900/20' };
-  };
-
-  const formatMonthLabel = (monthStr: string) => {
-    const [year, month] = monthStr.split('-');
-    const date = new Date(parseInt(year), parseInt(month) - 1);
-    return date.toLocaleDateString('fr-FR', { year: 'numeric', month: 'long' });
-  };
 
   const performance = getPerformanceLevel(targetProgress);
 
@@ -143,11 +123,7 @@ const TelemarkerCard: React.FC<TelemarkerCardProps> = ({ telemarketer, rank, onE
           </div>
           <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 shadow-inner">
             <div 
-              className={`h-full rounded-full transition-all duration-1000 ease-out shadow-sm ${
-                targetProgress >= 100 ? 'bg-gradient-to-r from-green-400 to-green-500' : 
-                targetProgress >= 80 ? 'bg-gradient-to-r from-orange-400 to-orange-500' : 
-                'bg-gradient-to-r from-red-400 to-red-500'
-              }`}
+              className={`h-full rounded-full transition-all duration-1000 ease-out shadow-sm ${getPerformanceGradient(targetProgress)}`}
               style={{ width: `${Math.min(targetProgress, 100)}%` }}
             ></div>
           </div>

@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { Users, Plus, Edit, Trash2, Save, X, UserPlus, Shield, User as UserIcon, Mail, Calendar, Eye, EyeOff, AlertCircle, BarChart3, TrendingUp, Target, Search, Filter, Download } from 'lucide-react';
+import { Users, Edit, Trash2, Save, X, UserPlus, Shield, User as UserIcon, Mail, Calendar, Eye, EyeOff, AlertCircle, TrendingUp, Search, Filter, Download } from 'lucide-react';
 import { User } from '../types';
 import { UsersService } from '../services/usersService';
 import { ExportUtils } from '../utils/exportUtils';
 import { PasswordUtils } from '../utils/encryption';
 import { useAuth } from '../contexts/AuthContext';
 import toast from 'react-hot-toast';
+import { getInitials } from '../utils/formatUtils';
+import LoadingSpinner from './ui/LoadingSpinner';
+import EmptyState from './ui/EmptyState';
 
 const UserManagement: React.FC = () => {
   const { user, isSuperAdmin } = useAuth();
@@ -239,14 +242,7 @@ const UserManagement: React.FC = () => {
   };
 
   if (loading) {
-    return (
-      <div className="p-6 flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-400">Chargement des utilisateurs...</p>
-        </div>
-      </div>
-    );
+    return <LoadingSpinner message="Chargement des utilisateurs..." />;
   }
 
   return (
@@ -428,7 +424,7 @@ const UserManagement: React.FC = () => {
                         user.role === 'manager' ? 'bg-purple-600' : 'bg-blue-600'
                       }`}>
                         <span className="text-white text-sm font-medium">
-                          {user.name.split(' ').map(n => n[0]).join('')}
+                          {getInitials(user.name)}
                         </span>
                       </div>
                       <div className="ml-4">
@@ -534,15 +530,10 @@ const UserManagement: React.FC = () => {
         </div>
 
         {filteredUsers.length === 0 && (
-          <div className="text-center py-12">
-            <Users className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-              Aucun utilisateur trouvé
-            </h3>
-            <p className="text-gray-600 dark:text-gray-400">
-              Essayez de modifier vos critères de recherche
-            </p>
-          </div>
+          <EmptyState
+            title="Aucun utilisateur trouvé"
+            message="Essayez de modifier vos critères de recherche"
+          />
         )}
       </div>
 

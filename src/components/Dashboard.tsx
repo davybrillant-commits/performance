@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Search, Plus, Filter, SortAsc, SortDesc, Users, TrendingUp, Target, Award, Zap, Activity, ShoppingCart, Wifi, WifiOff, Grid3X3, List, Table, Calendar, BarChart3, Download } from 'lucide-react';
+import { Search, Plus, Filter, SortAsc, SortDesc, Users, TrendingUp, Target, Award, Zap, ShoppingCart, Grid3X3, List, Table, Calendar, BarChart3, Download } from 'lucide-react';
 import { Telemarketer, SortOption, SortDirection, ViewMode } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import TelemarkerCard from './TelemarkerCard';
@@ -12,6 +12,10 @@ import { UsersService } from '../services/usersService';
 import { ExportUtils } from '../utils/exportUtils';
 import { User } from '../types';
 import toast from 'react-hot-toast';
+import { formatMonthLabel } from '../utils/formatUtils';
+import LoadingSpinner from './ui/LoadingSpinner';
+import ConnectionStatus from './ui/ConnectionStatus';
+import DisconnectedState from './ui/DisconnectedState';
 
 const Dashboard: React.FC = () => {
   const { isManager, user } = useAuth();
@@ -300,11 +304,7 @@ const handleExportExcel = () => {
     }
   };
 
-  const formatMonthLabel = (monthStr: string) => {
-    const [year, month] = monthStr.split('-');
-    const date = new Date(parseInt(year), parseInt(month) - 1);
-    return date.toLocaleDateString('fr-FR', { year: 'numeric', month: 'long' });
-  };
+
 
 
 
@@ -317,43 +317,15 @@ const handleExportExcel = () => {
   };
 
   if (loading) {
-    return (
-      <div className="p-6 flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <div className="relative w-16 h-16 mx-auto mb-6">
-            <div className="absolute inset-0 border-4 border-blue-200 dark:border-blue-800 rounded-full"></div>
-            <div className="absolute inset-0 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-            <Activity className="absolute inset-0 m-auto w-6 h-6 text-blue-600 animate-pulse" />
-          </div>
-          <p className="text-gray-600 dark:text-gray-400 animate-pulse">
-            {connectionStatus === 'checking' ? 'Connexion à Firebase...' : 'Synchronisation des données...'}
-          </p>
-        </div>
-      </div>
-    );
+    return <LoadingSpinner message={connectionStatus === 'checking' ? 'Connexion à Firebase...' : 'Synchronisation des données...'} />;
   }
 
   if (connectionStatus === 'disconnected') {
     return (
-      <div className="p-6 flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <div className="relative w-16 h-16 mx-auto mb-6">
-            <WifiOff className="w-16 h-16 text-red-500" />
-          </div>
-          <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-            Connexion Firebase échouée
-          </h3>
-          <p className="text-gray-600 dark:text-gray-400 mb-4">
-            Impossible de se connecter à la base de données. Vérifiez votre connexion internet.
-          </p>
-          <button
-            onClick={() => window.location.reload()}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors"
-          >
-            Réessayer
-          </button>
-        </div>
-      </div>
+      <DisconnectedState
+        message="Impossible de se connecter à la base de données. Vérifiez votre connexion internet."
+        onRetry={() => window.location.reload()}
+      />
     );
   }
 
@@ -361,24 +333,7 @@ const handleExportExcel = () => {
     <div className="p-6 space-y-6 animate-fadeIn">
       {/* Indicateur de connexion et filtre par mois */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-2">
-          <div className={`w-2 h-2 rounded-full ${
-            connectionStatus === 'connected' ? 'bg-green-500 animate-pulse' : 'bg-red-500'
-          }`}></div>
-          <span className="text-xs text-gray-500 dark:text-gray-400">
-            {connectionStatus === 'connected' ? (
-              <span className="flex items-center">
-                <Wifi className="w-3 h-3 mr-1" />
-                Connecté
-              </span>
-            ) : (
-              <span className="flex items-center">
-                <WifiOff className="w-3 h-3 mr-1" />
-                Hors ligne
-              </span>
-            )}
-          </span>
-        </div>
+        <ConnectionStatus status={connectionStatus} />
 
         {/* Filtre par mois */}
         <div className="flex items-center space-x-3">

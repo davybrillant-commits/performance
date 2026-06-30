@@ -1,8 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar, Trash2, Settings, Wifi, WifiOff } from 'lucide-react';
+import { Calendar, Trash2, Settings } from 'lucide-react';
 import { Telemarketer } from '../types';
 import { TelemarketersService } from '../services/telemarketersService';
 import { useAuth } from '../contexts/AuthContext';
+import { calculatePerformance, getPerformanceColor, getPerformanceBarColor } from '../utils/performanceUtils';
+import { getInitials } from '../utils/formatUtils';
+import LoadingSpinner from './ui/LoadingSpinner';
+import ConnectionStatus from './ui/ConnectionStatus';
+import DisconnectedState from './ui/DisconnectedState';
 
 const ManagementPanel: React.FC = () => {
   const { user, isAdmin, isSuperAdmin } = useAuth();
@@ -77,62 +82,21 @@ const ManagementPanel: React.FC = () => {
   };
 
   if (loading) {
-    return (
-      <div className="p-6 flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-400">
-            {connectionStatus === 'checking' ? 'Connexion à Firebase...' : 'Chargement des données...'}
-          </p>
-        </div>
-      </div>
-    );
+    return <LoadingSpinner message={connectionStatus === 'checking' ? 'Connexion à Firebase...' : 'Chargement des données...'} />;
   }
 
   if (connectionStatus === 'disconnected') {
-    return (
-      <div className="p-6 flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <WifiOff className="w-16 h-16 text-red-500 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-            Connexion Firebase échouée
-          </h3>
-          <p className="text-gray-600 dark:text-gray-400 mb-4">
-            Impossible de se connecter à la base de données.
-          </p>
-          <button
-            onClick={() => window.location.reload()}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors"
-          >
-            Réessayer
-          </button>
-        </div>
-      </div>
-    );
+    return <DisconnectedState onRetry={() => window.location.reload()} />;
   }
 
   return (
     <div className="p-6 space-y-6">
       {/* Indicateur de connexion */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-2">
-          <div className={`w-2 h-2 rounded-full ${
-            connectionStatus === 'connected' ? 'bg-green-500 animate-pulse' : 'bg-red-500'
-          }`}></div>
-          <span className="text-xs text-gray-500 dark:text-gray-400">
-            {connectionStatus === 'connected' ? (
-              <span className="flex items-center">
-                <Wifi className="w-3 h-3 mr-1" />
-                Connecté à Firebase
-              </span>
-            ) : (
-              <span className="flex items-center">
-                <WifiOff className="w-3 h-3 mr-1" />
-                Hors ligne
-              </span>
-            )}
-          </span>
-        </div>
+        <ConnectionStatus
+          status={connectionStatus}
+          connectedLabel="Connecté à Firebase"
+        />
       </div>
 
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
@@ -177,7 +141,7 @@ const ManagementPanel: React.FC = () => {
                     <div className="flex items-center">
                       <div className="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center">
                         <span className="text-white text-sm font-medium">
-                          {telemarketer.name.split(' ').map(n => n[0]).join('')}
+                          {getInitials(telemarketer.name)}
                         </span>
                       </div>
                       <div className="ml-4">
@@ -208,21 +172,15 @@ const ManagementPanel: React.FC = () => {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     {(() => {
-                      const performance = (telemarketer.validatedSales / telemarketer.target) * 100;
+                      const performance = calculatePerformance(telemarketer.validatedSales, telemarketer.target);
                       return (
                         <div className="flex items-center">
-                          <div className={`text-sm font-medium ${
-                            performance >= 100 ? 'text-green-600' : 
-                            performance >= 80 ? 'text-orange-500' : 'text-red-500'
-                          }`}>
+                          <div className={`text-sm font-medium ${getPerformanceColor(performance)}`}>
                             {Math.round(performance)}%
                           </div>
                           <div className="ml-2 w-16 bg-gray-200 dark:bg-gray-700 rounded-full h-2">
                             <div 
-                              className={`h-2 rounded-full ${
-                                performance >= 100 ? 'bg-green-500' : 
-                                performance >= 80 ? 'bg-orange-500' : 'bg-red-500'
-                              }`}
+                              className={`h-2 rounded-full ${getPerformanceBarColor(performance)}`}
                               style={{ width: `${Math.min(performance, 100)}%` }}
                             ></div>
                           </div>
