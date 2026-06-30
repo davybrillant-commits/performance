@@ -29,9 +29,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   // Durée d'inactivité en millisecondes (40 minutes)
   const INACTIVITY_TIMEOUT = 40 * 60 * 1000;
 
-  // Générer un token de session unique
+  // Générer un token de session unique (cryptographically secure)
   const generateSessionToken = useCallback(() => {
-    return `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    const array = new Uint8Array(32);
+    crypto.getRandomValues(array);
+    const hex = Array.from(array, b => b.toString(16).padStart(2, '0')).join('');
+    return `session_${hex}`;
   }, []);
 
   // Mettre à jour la dernière activité
@@ -198,9 +201,21 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     initializeUsers();
   }, []);
 
+  // Track failed login attempts for rate limiting
+  const failedAttemptsRef = React.useRef<Map<string, { count: number; lockedUntil: number }>>(new Map());
+  const MAX_LOGIN_ATTEMPTS = 5;
+  const LOCKOUT_DURATION = 15 * 60 * 1000; // 15 minutes
+
   const login = async (username: string, password: string): Promise<boolean> => {
     try {
       SecureLogger.auth('Tentative de connexion', username);
+
+      // Rate limiting check
+      const attemptInfo = failedAttemptsRef.current.get(username);
+      if (attemptInfo && attemptInfo.lockedUntil > Date.now()) {
+        SecureLogger.warn('Compte temporairement verrouillé', { username });
+        return false;
+      }
       
       // Récupérer tous les utilisateurs
       const users = await UsersService.getAllUsers();
@@ -226,6 +241,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const isValidPassword = await UsersService.validatePassword(username, password);
       
       if (isValidPassword) {
+        // Reset failed attempts on successful login
+        failedAttemptsRef.current.delete(username);
         const token = generateSessionToken();
         const expiry = Date.now() + (8 * 60 * 60 * 1000); // 8 heures
         
@@ -241,6 +258,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         SecureLogger.auth('Connexion réussie', username, true);
         return true;
       } else {
+        // Track failed attempt
+        const current = failedAttemptsRef.current.get(username) || { count: 0, lockedUntil: 0 };
+        current.count += 1;
+        if (current.count >= MAX_LOGIN_ATTEMPTS) {
+          current.lockedUntil = Date.now() + LOCKOUT_DURATION;
+          current.count = 0;
+          SecureLogger.warn('Compte verrouillé après tentatives échouées', { username });
+        }
+        failedAttemptsRef.current.set(username, current);
         SecureLogger.auth('Mot de passe incorrect', username, false);
       }
       
